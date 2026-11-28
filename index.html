@@ -263,11 +263,23 @@ const store = {
 const CACHE_KEY = 'wineFridge:data', PIN_KEY = 'wineFridge:pin';
 const isDemo = !API_URL;
 
-/** Ask Google Drive for a smaller thumbnail where the shelf doesn't need a big one. */
+/** The file ID from any Google Drive link: a normal share link (…/file/d/ID/view?usp=sharing),
+ *  open?id=ID, uc?id=ID, thumbnail?id=ID, or lh3.googleusercontent.com/d/ID. */
+function driveId(s){
+  const m = s.match(/(?:drive|docs)\.google\.com\/(?:file\/(?:u\/\d+\/)?d\/|(?:open|uc|thumbnail)\?(?:[^#]*&)?id=)([\w-]{20,})/)
+         || s.match(/lh\d\.googleusercontent\.com\/d\/([\w-]{20,})/);
+  return m ? m[1] : '';
+}
+/** Turns a Drive link into a thumbnail sized for where it's shown (small on the shelf, big in the detail panel).
+ *  Any other image link is used as it is. A Drive link with no usable ID gives '' so the drawn bottle shows instead. */
 function imgSrc(u, w){
   const s = safeUrl(u);
   if (!s) return '';
-  return /drive\.google\.com\/thumbnail/.test(s) ? s.replace(/([?&]sz=)w\d+/, '$1w' + w).replace(/^(?!.*[?&]sz=)(.*)$/, '$1&sz=w' + w) : s;
+  if (/(?:drive|docs)\.google\.com|googleusercontent\.com\/d\//.test(s)) {
+    const id = driveId(s);
+    return id ? `https://drive.google.com/thumbnail?id=${id}&sz=w${w}` : '';
+  }
+  return s;
 }
 function shortVintage(v){
   const s = String(v ?? '').trim();
